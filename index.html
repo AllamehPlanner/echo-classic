@@ -454,8 +454,14 @@ const tmx=id=>{
  });
  return out+'</tbody></table></div></div>';
 };
-function hl(){const R=rows();if(!R.length)return'';const L=S.matches.filter(m=>MX[m.id]).sort((a,b)=>a.start<b.start?1:-1)[0],cp=L.comp,W=Math.max(...S.matches.filter(m=>MX[m.id]&&m.comp==cp).map(m=>MX[m.id].w)),Q=R.filter(r=>r.m.comp==cp&&MX[r.m.id].w==W),full=Math.floor((C(cp).teams||[]).length/2),live=Q.length/2<full?' (در حال برگزاری)':'',bt=[...Q].sort((a,b)=>b.tm-a.tm||b.gd-a.gd)[0],bc=[...Q].sort((a,b)=>b.co-a.co||b.gd-a.gd)[0],tc=T(bc.t);
-return`<div class="hls"><div class="hl" data-go="t-${bt.t}"><small>★ بهترین تیم هفته ${FD(W)}</small>${lg(T(bt.t))}<b>${E(T(bt.t).name)}</b>${mx(bt.tm)}<small>${E(C(cp).name)}${live}</small></div><div class="hl blue" data-go="m-${bc.m.id}"><small>★ بهترین مربی هفته ${FD(W)}</small>${lg(tc)}<b>${E(tc.coach||'مربی '+tc.name)}</b><span style="font-size:11px;opacity:.85">${E(tc.name)}</span>${mx(bc.co)}</div></div>`}
+function hl(){
+ const R=rows();if(!R.length)return'';
+ const latest=[...R].sort((a,b)=>String(b.m.start||'').localeCompare(String(a.m.start||'')))[0],cp=latest.comp;
+ const W=Math.max(...R.filter(r=>r.comp==cp).map(r=>r.w)),Q=R.filter(r=>r.comp==cp&&r.w==W);
+ const koMode=Q.some(r=>r.m.stage==='knockout'),full=koMode?Math.ceil(Q.length/2):Math.floor((C(cp).teams||[]).length/2);
+ const live=Q.length/2<full?' (در حال برگزاری)':'',bt=[...Q].sort((a,b)=>b.tm-a.tm||b.gd-a.gd)[0],bc=[...Q].sort((a,b)=>b.co-a.co||b.gd-a.gd)[0],tc=T(bc.t),stageLabel=koMode?'مرحله حذفی':'لیگ';
+ return '<div class="hls"><div class="hl" data-go="t-'+bt.t+'"><small>★ بهترین تیم هفته '+FD(W)+' · '+stageLabel+'</small>'+lg(T(bt.t))+'<b>'+E(T(bt.t).name)+'</b>'+mx(bt.tm)+'<small>'+E(C(cp).name)+live+'</small></div><div class="hl blue" data-go="t-'+bc.t+'"><small>★ بهترین مربی هفته '+FD(W)+' · '+stageLabel+'</small>'+lg(tc)+'<b>'+E(tc.coach||('مربی '+tc.name))+'</b><span style="font-size:11px;opacity:.85">'+E(tc.name)+'</span>'+mx(bc.co)+'</div></div>';
+}
 const nh=()=>{const r=S.reviews.filter(x=>x.pub!='draft').sort((a,b)=>a.at<b.at?1:-1)[0];if(!r)return'';const im=r.img&&r.img.startsWith('data:image/');return`<div class="nh" data-go="news" ${im?`style="background-image:linear-gradient(#0000 30%,#000d),url('${r.img}')"`:''}><small>آخرین خبر</small><b>${E(r.title)}</b><span>${E(r.source||r.author||'')}</span></div>`};
 const mxh=m=>{const z=MX[m.id];return z?`<div class="mxr"><div>${mx(z.h.tm)}</div><div style="opacity:.8">Metrica</div><div>${mx(z.a.tm)}</div></div>`:''};
 function mxBox(m){
