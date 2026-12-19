@@ -405,17 +405,17 @@ async function loadAnalytics(force=false){
 
 try{if(localStorage.getItem('seedv')==SEEDV)S={...S,...JSON.parse(localStorage.getItem('fc')||'{}')};else{S={...S,...SEED};localStorage.setItem('fc',JSON.stringify(S));localStorage.setItem('seedv',SEEDV)}}catch(e){}
 S.knockouts=Array.isArray(S.knockouts)?S.knockouts:[];S.scorers=Array.isArray(S.scorers)?S.scorers:[];S.leagueNews=Array.isArray(S.leagueNews)?S.leagueNews:[];
-(async()=>{await new Promise(r=>setTimeout(r));let connected=false;try{const c=await claude.use('db');if(c){DB=c;mode='sync';connected=true;c.doc('app/state').onSnapshot(s=>{if(s.exists){try{S={...S,...JSON.parse(s.data().json)}}catch(e){}}render();autoTeamLogos()},()=>{render();autoTeamLogos()});trackVisit()}}catch(e){}if(!connected){render();autoTeamLogos()}})();
+(async()=>{await new Promise(r=>setTimeout(r));let connected=false;try{const c=await claude.use('db');if(c){DB=c;mode='sync';connected=true;c.doc('app/state').onSnapshot(async snap=>{if(snap.exists){try{const remote=JSON.parse(snap.data().json||'{}');if(remote.seasonKey!=='96'){S=JSON.parse(JSON.stringify(SEED));try{await c.doc('app/state').set({json:JSON.stringify(S)})}catch(e){}}else{S={...S,...remote};S.knockouts=Array.isArray(S.knockouts)?S.knockouts:[];S.scorers=Array.isArray(S.scorers)?S.scorers:[];S.leagueNews=Array.isArray(S.leagueNews)?S.leagueNews:[]}}catch(e){}}render();autoTeamLogos()},()=>{render();autoTeamLogos()});trackVisit()}}catch(e){}if(!connected){render();autoTeamLogos()}})();
 const EM=t=>`<div class="empty"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 9l5 3.6-1.9 5.9h-6.2L11 12.6z" fill="currentColor"/></svg><div>${t}</div></div>`;
 const IC=Object.fromEntries(Object.entries({home:'<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/>',teams:'<path d="M8 3L3 6l2 4 3-1v12h8V9l3 1 2-4-5-3a4 4 0 0 1-8 0z"/>',news:'<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7"/>',me:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>'}).map(([k,p])=>[k,`<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`]));
 let MX={};const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),r2=x=>Math.round(x*100)/100;
 function calcMX(){
- const out={},byComp={};const finished=S.matches.filter(m=>m.status==FIN&&m.home&&m.away&&m.start).sort((x,y)=>x.start>y.start?1:-1);
+ const out={},byComp={};const knockoutComps=new Set((S.knockouts||[]).map(k=>k.comp));const leagueFinished=S.matches.filter(m=>m.status==FIN&&m.home&&m.away&&m.start&&!knockoutComps.has(m.comp));const knockoutFinished=(S.knockouts||[]).filter(k=>k.home&&k.away&&k.start&&k.hs!==''&&k.hs!=null&&k.as!==''&&k.as!=null).map(k=>({...k,id:'ko-'+k.id,status:FIN,stage:'knockout'}));const finished=[...leagueFinished,...knockoutFinished].sort((x,y)=>x.start>y.start?1:-1);
  finished.forEach(m=>{(byComp[m.comp]??=[]).push(m)});
  Object.keys(byComp).forEach(comp=>{
   const list=byComp[comp],played={},weeks={};
   list.forEach(m=>{const w=Math.max(played[m.home]||0,played[m.away]||0)+1;(weeks[w]??=[]).push(m);played[m.home]=(played[m.home]||0)+1;played[m.away]=(played[m.away]||0)+1});
-  const ids=[...new Set([...(C(comp).teams||[]),...list.flatMap(m=>[m.home,m.away])])],table={};
+  const isKnockout=list.some(m=>m.stage==='knockout');const ids=[...new Set([...(isKnockout?[]:(C(comp).teams||[])),...list.flatMap(m=>[m.home,m.away])])],table={};
   ids.forEach(id=>table[id]={t:id,p:0,w:0,d:0,l:0,gf:0,ga:0,pts:0,form:[]});
   const rankNow=()=>{const ordered=ids.map(id=>table[id]).sort((x,y)=>y.pts-x.pts||(y.gf-y.ga)-(x.gf-x.ga)||y.gf-x.gf||y.w-x.w),pos={};ordered.forEach((x,i)=>pos[x.t]=i);return{ordered,pos}};
   const statPair=(m,key)=>{const p=String(m["s_"+key]||"").split("-").map(v=>Number(ED(v.trim().replace(/[%٪]/g,""))));return[Number.isFinite(p[0])?p[0]:0,Number.isFinite(p[1])?p[1]:0]};
@@ -442,7 +442,7 @@ function calcMX(){
  return out;
 }
 const mxc=n=>n>=8.5?'a':n>=7.5?'b':n>=6.5?'c':n>=5.5?'d':'e',mx=n=>`<span class="mx ${mxc(n)}">${FD(n.toFixed(2))}</span>`;
-const rows=()=>S.matches.filter(m=>MX[m.id]).flatMap(m=>[['h',m.home],['a',m.away]].map(([s,t])=>({m,t,d:day(m.start),comp:m.comp,w:MX[m.id].w,tm:MX[m.id][s].tm,co:MX[m.id][s].co,gf:MX[m.id][s].gf,ga:MX[m.id][s].ga,gd:MX[m.id][s].gd,pts:MX[m.id][s].points,result:MX[m.id][s].result})));
+const rows=()=>{const regular=S.matches.filter(m=>MX[m.id]);const ko=(S.knockouts||[]).filter(k=>MX['ko-'+k.id]).map(k=>({...k,id:'ko-'+k.id,status:FIN,stage:'knockout'}));return [...regular,...ko].flatMap(m=>[['h',m.home],['a',m.away]].map(([side,t])=>({m,t,d:day(m.start),comp:m.comp,w:MX[m.id].w,tm:MX[m.id][side].tm,co:MX[m.id][side].co,gf:MX[m.id][side].gf,ga:MX[m.id][side].ga,gd:MX[m.id][side].gd,pts:MX[m.id][side].points,result:MX[m.id][side].result}))) };
 const avg=(r,k)=>r2(r.reduce((s,x)=>s+x[k],0)/r.length),tAvg=id=>{const r=rows().filter(x=>x.t==id);return r.length?avg(r,'tm'):null};
 const tmx=id=>{
  const r=rows().filter(x=>x.t==id);if(!r.length)return "";
