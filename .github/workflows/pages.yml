@@ -1,4 +1,4 @@
-name: Deploy FOTMOB CLASSIC to GitHub Pages
+name: Deploy ECHO CLASSIC to GitHub Pages
 
 on:
   push:
