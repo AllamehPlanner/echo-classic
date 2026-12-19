@@ -390,7 +390,7 @@ async function trackVisit(){
   const snap=await ref.get(),old=snap&&snap.exists?(snap.data()||{}):{},daily={...(old.dailyViews||{})};
   daily[day]=(Number(daily[day])||0)+1;
   await ref.set({firstSeen:old.firstSeen||now,lastSeen:now,views:(Number(old.views)||0)+1,dailyViews:daily});
- }catch(e){console.warn('FOTMOB analytics unavailable',e)}
+ }catch(e){console.warn('ECHO CLASSIC analytics unavailable',e)}
 }
 async function loadAnalytics(force=false){
  if(!DB||analyticsLoading||(!force&&Date.now()-analyticsLoadedAt<30000))return;
@@ -399,7 +399,7 @@ async function loadAnalytics(force=false){
   const snap=await DB.collection('analytics').get();
   analyticsCache=(snap&&snap.docs?snap.docs:[]).map(d=>({id:d.id,...(d.data()||{})})).filter(x=>x.firstSeen);
   analyticsLoadedAt=Date.now();
- }catch(e){analyticsError='خواندن آمار از سرور ممکن نشد؛ دسترسی خواندن مجموعه آمار را بررسی کنید.';console.warn('FOTMOB analytics report unavailable',e)}
+ }catch(e){analyticsError='خواندن آمار از سرور ممکن نشد؛ دسترسی خواندن مجموعه آمار را بررسی کنید.';console.warn('ECHO CLASSIC analytics report unavailable',e)}
  analyticsLoading=false;
  if(location.hash==='#admin'&&R.at==='log')render();
 }
